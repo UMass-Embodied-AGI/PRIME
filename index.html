@@ -1,0 +1,371 @@
+<!doctype html><html lang="en" class="editorial" data-theme="editorial"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>PRIME: Scaling Robotic Problem Solving Agents through RL in Programmable Physical Worlds</title>
+<meta name="description" content="PRIME scales robotic problem solving agents through RL in programmable physical worlds: a 27B vision-language model that writes Python to measure, compute and move a real robot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&amp;family=Google+Sans+Code:ital,wght@0,400..600;1,400..600&amp;display=swap">
+<link rel="stylesheet" href="static/css/index.css">
+<link rel="stylesheet" href="static/css/refined.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="rt-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a6879"/><stop offset=".5" stop-color="#2c7a6c"/><stop offset="1" stop-color="#5a9a52"/>
+    </linearGradient>
+    <symbol id="rt-mark" viewBox="0 0 48 48">
+      <path d="M38.5 15.5A17 17 0 1 0 41 26" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <path d="M33 13.6 40.6 14.4 41.6 6.8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M19.5 18.5 14 24l5.5 5.5M28.5 18.5 34 24l-5.5 5.5" fill="none" style="stroke:var(--ours-line)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<nav class="section-nav gutter" aria-label="Page sections" data-section-nav>
+  <div class="section-nav__inner">
+    <a class="section-nav__brand" href="#top" aria-label="Back to top"><svg aria-hidden="true"><use href="#rt-mark"/></svg><span class="gradient-text">PRIME</span></a>
+    <div class="section-nav__links">
+      <a href="#real" data-nav-link>Real robot</a>
+      <a href="#sim" data-nav-link>Simulation</a>
+      <a href="#training" data-nav-link>Training</a>
+      <a href="#benchmarks" data-nav-link>Benchmarks</a>
+      <a href="#general" data-nav-link>General</a>
+      <a href="#related" data-nav-link>Related</a>
+      <a href="#limits" data-nav-link>Limitations</a>
+      <a href="#bibtex" data-nav-link>Citation</a>
+    </div>
+  </div>
+</nav>
+
+<main id="main-content">
+
+<header class="hero hero2" id="top">
+  <div class="gutter">
+    <div class="hero-head">
+      <h1 class="wordmark"><svg aria-hidden="true"><use href="#rt-mark"/></svg><span class="gradient-text">PRIME</span></h1>
+    <p class="subtitle">Scaling Robotic Problem Solving Agents through RL in Programmable Physical Worlds</p>
+      <div class="authors" aria-label="Authors">
+        <span class="au"><a href="https://xiaowenqiu.github.io/" target="_blank" rel="noopener noreferrer">Xiaowen Qiu</a><sup>1,*</sup>,</span>
+        <span class="au"><a href="https://zhouqqhh.github.io/" target="_blank" rel="noopener noreferrer">Qinhong Zhou</a><sup>1,*</sup>,</span>
+        <span class="au"><a href="https://sites.google.com/a/usc.edu/diyi_hu/" target="_blank" rel="noopener noreferrer">Diyi Hu</a><sup title="Independent Researcher">†</sup>,</span>
+        <span class="au"><a href="https://garyball.github.io/" target="_blank" rel="noopener noreferrer">Keyue Jiang</a><sup>3</sup>,</span>
+        <span class="au"><a href="https://miicheyang.github.io/" target="_blank" rel="noopener noreferrer">Zeyuan Yang</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://yyuncong.github.io/" target="_blank" rel="noopener noreferrer">Yuncong Yang</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://jiabenchen.github.io/" target="_blank" rel="noopener noreferrer">Jiaben Chen</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://icefoxzhx.github.io/" target="_blank" rel="noopener noreferrer">Hongxin Zhang</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://chunru-lin.github.io/" target="_blank" rel="noopener noreferrer">Chunru Lin</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://www.linkedin.com/in/aneesh-sathe" target="_blank" rel="noopener noreferrer">Aneesh Sathe</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://wangyian-me.github.io/" target="_blank" rel="noopener noreferrer">Yian Wang</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://eeeeeerickkk.github.io/" target="_blank" rel="noopener noreferrer">Sunli Chen</a><sup>1</sup>,</span>
+        <span class="au"><a href="https://davheld.github.io/" target="_blank" rel="noopener noreferrer">David Held</a><sup>4</sup>,</span>
+        <span class="au"><a href="https://jiajunwu.com/" target="_blank" rel="noopener noreferrer">Jiajun Wu</a><sup>5</sup>,</span>
+        <span class="au"><a href="https://cocosci.princeton.edu/tom/index.php" target="_blank" rel="noopener noreferrer">Thomas L. Griffiths</a><sup>6</sup>,</span>
+        <span class="au"><a href="https://yejinc.github.io/" target="_blank" rel="noopener noreferrer">Yejin Choi</a><sup>5</sup>,</span>
+        <span class="au"><a href="https://people.csail.mit.edu/wojciech/" target="_blank" rel="noopener noreferrer">Wojciech Matusik</a><sup>7</sup>,</span>
+        <span class="au"><a href="https://cocosci.mit.edu/josh-tenenbaum/" target="_blank" rel="noopener noreferrer">Joshua B. Tenenbaum</a><sup>7</sup>,</span>
+        <span class="au"><a href="https://hanqingzeng.com/" target="_blank" rel="noopener noreferrer">Hanqing Zeng</a><sup>2</sup>,</span>
+        <span class="au"><a href="https://people.csail.mit.edu/ganchuang/" target="_blank" rel="noopener noreferrer">Chuang Gan</a><sup>1</sup></span>
+      </div>
+      <p class="affil-note">* Equal contribution &nbsp; · &nbsp; † Independent Researcher</p>
+      <div class="affil" aria-label="Affiliations">
+        <div class="affil-group">
+          <a style="--mark:81px" href="https://www.umass.edu/" target="_blank" rel="noopener noreferrer" title="University of Massachusetts Amherst" aria-label="1. University of Massachusetts Amherst"><sup>1</sup><img alt="University of Massachusetts Amherst" src="static/images/institutions/umass-amherst.svg"></a>
+          <a style="--mark:102px" href="https://ai.meta.com/" target="_blank" rel="noopener noreferrer" title="Meta" aria-label="2. Meta"><sup>2</sup><img alt="Meta" src="static/images/institutions/meta.svg"></a>
+          <a style="--mark:78px" href="https://www.ucl.ac.uk/" target="_blank" rel="noopener noreferrer" title="University College London" aria-label="3. University College London"><sup>3</sup><img alt="University College London" src="static/images/institutions/ucl.svg"></a>
+          <a style="--mark:68px" href="https://www.cmu.edu/" target="_blank" rel="noopener noreferrer" title="Carnegie Mellon University" aria-label="4. Carnegie Mellon University"><sup>4</sup><img alt="Carnegie Mellon University" src="static/images/institutions/carnegie-mellon.svg"></a>
+        </div>
+        <div class="affil-group">
+          <a style="--mark:32px" href="https://www.stanford.edu/" target="_blank" rel="noopener noreferrer" title="Stanford University" aria-label="5. Stanford University"><sup>5</sup><img alt="Stanford University" src="static/images/institutions/stanford.svg"></a>
+          <a style="--mark:128px" href="https://www.princeton.edu/" target="_blank" rel="noopener noreferrer" title="Princeton University" aria-label="6. Princeton University"><sup>6</sup><img alt="Princeton University" src="static/images/institutions/princeton.svg"></a>
+          <a style="--mark:55px" href="https://www.mit.edu/" target="_blank" rel="noopener noreferrer" title="Massachusetts Institute of Technology" aria-label="7. Massachusetts Institute of Technology"><sup>7</sup><img alt="Massachusetts Institute of Technology" src="static/images/institutions/mit.svg"></a>
+        </div>
+      </div>
+      <div class="links" aria-label="Project links">
+      <a class="btn" aria-disabled="true" role="link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM8 12h8v1.6H8zm0 3.4h8V17H8zm0-6.8h4v1.6H8z"/></svg>Paper <small>coming soon</small></a>
+      <a class="btn" aria-disabled="true" role="link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code <small>coming soon</small></a>
+      <a class="btn" aria-disabled="true" role="link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7zm0 2.3L18.7 8 12 11.7 5.3 8zM5 9.7l6 3.3v6.6l-6-3.3zm8 9.9V13l6-3.3v6.6z"/></svg>Weights <small>27B · open · coming soon</small></a>
+    </div>
+    </div>
+
+    <figure class="teaser teaser-video"><video controls autoplay muted loop playsinline preload="auto" poster="static/videos/overview.jpg" aria-label="PRIME project overview and robot demonstrations"><source src="static/videos/overview.mp4" type="video/mp4"></video></figure>
+    <figure class="teaser"><img loading="lazy" decoding="async" src="static/images/teaser/teaser.png" width="4050" height="1675" alt="Task: draw the curve of the formula on the card, using the axes on the whiteboard. (a) Read formula and axes, turn 8: wrist view of the formula card and drawn axes. (b) Compute the path, turn 13: the computed curve, 723 poses, 1.759 m. (c) Plot, turn 16: the robot draws the curve in one call. Each panel shows its code and output, above a 17-turn episode timeline. Right: zero-shot success, Base vs PRIME: LIBERO 19.0 and 56.5, RoboLab-120 25.8 and 46.4, RoboDojo 2.1 and 11.7, RoboCasa 10.4 and 33.3."><figcaption class="figcap">One real-robot episode, three of its 17 turns shown. Right: zero-shot success on four benchmarks not used in training.</figcaption></figure>
+
+    <p class="opening">PRIME controls a real robot arm the way a coding agent works in a terminal: in one persistent Python session, with no perception or skill models to call, it reads camera images and point clouds, writes code that measures, computes and commands whole motions, and reads what comes back. We trained it with multi-turn RL on 512 procedural simulation environments, with no demonstrations.</p>
+  </div>
+</header>
+
+<div class="layout solo gutter">
+  <article class="article">
+
+<section id="real">
+  <h2>Real-robot demos</h2>
+  <p>Model thinking time omitted from all real-robot demos.</p>
+  <h4 class="demo-h" id="formula">Plotting a handwritten formula</h4>
+  <p class="task-line"><b>Task.</b> Draw each handwritten formula on the hand-drawn axes.</p>
+
+  <figure class="fig" id="fig-run">
+    <div class="pv" data-pv>
+      <div class="pv-stage">
+        <video muted playsinline preload="none" poster="static/videos/hero/rose.jpg" aria-label="Formula plotting on the real robot, third-person camera with wrist inset, 3 times speed"><source src="static/videos/hero/fig1.mp4" type="video/mp4"></video>
+        <svg class="pv-viz" data-viz viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="pv-card" data-card aria-live="polite"></div>
+      </div>
+      <div class="pv-track pv-prog" data-prog role="slider" tabindex="0" aria-label="Position in the video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pv-fill"></div><span class="pv-knob"></span></div>
+      <div class="pv-bar">
+        <button type="button" class="pv-pp" data-pp aria-label="Play">▶</button>
+        <div class="tl pv-tl" data-tl></div>
+      </div>
+      <div class="tl-key"><span><i class="m"></i>Turn with a robot command</span><span><i></i>Turn that only looks, measures or computes</span><span>Click a turn to jump to it</span></div>
+    </div>
+  </figure>
+
+  <figure class="fig tri-in">
+  <div class="tri-row">
+    <figure class="tri-cell">
+      <div class="tri-media"><video muted playsinline loop preload="none" poster="static/videos/hero/rose.jpg" aria-label="Wrist camera: the robot draws a polar rose, 3 times speed"><source src="static/videos/hero/rose.mp4" type="video/mp4"></video></div>
+      <figcaption><span class="tri-f">r = e<sup>sin θ</sup> − 2 cos 4θ</span><span class="tri-v">Wrist camera</span></figcaption>
+    </figure>
+    <figure class="tri-cell">
+      <div class="tri-media"><video muted playsinline loop preload="none" poster="static/videos/hero/heart.jpg" aria-label="Side camera: the robot draws a heart curve, 3 times speed"><source src="static/videos/hero/heart.mp4" type="video/mp4"></video></div>
+      <figcaption><span class="tri-f">(x² + y² − 1)³ = x²y³</span><span class="tri-v">Side camera</span></figcaption>
+    </figure>
+    <figure class="tri-cell">
+      <div class="tri-media"><video muted playsinline loop preload="none" poster="static/videos/hero/lissajous.jpg" aria-label="Third-person camera with wrist inset: the robot draws a Lissajous curve, 3 times speed"><source src="static/videos/hero/lissajous.mp4" type="video/mp4"></video></div>
+      <figcaption><span class="tri-f">x = 3 sin 3t,&ensp;y = 3 sin 2t</span><span class="tri-v">Third-person + wrist</span></figcaption>
+    </figure>
+  </div>
+  </figure>
+
+  <h4 class="demo-h" id="colour">Mixing a colour from a photo</h4>
+  <p class="task-line"><b>Task.</b> Mix the same colour as the target cup, from water and three dyes.</p>
+  <figure class="fig">
+    <video class="demo-video" controls muted loop playsinline preload="none" poster="static/videos/real/colour_mix.jpg" aria-label="The robot carries a mug from spout to spout and presses the pumps, 4 times speed"><source src="static/videos/real/colour_mix.mp4" type="video/mp4"></video>
+    <figcaption class="figcap">The model first computes the recipe from the photo: 7 pumps of water, 3 of yellow and 2 of blue. Then it carries the mug from spout to spout and presses the pumps.</figcaption>
+  </figure>
+  <details class="fig code-more">
+    <summary>Code the model wrote in turn 3 to compute the recipe, and its output</summary>
+    <div class="codebox">
+      <div><div class="sp-h">python_exec · turn 3 · excerpt</div><pre class="sp-code"># per-pump absorbance vectors (refs are 3 pumps)
+p_red    = A[&#x27;red_ref&#x27;]/3.0
+p_blue   = A[&#x27;blue_ref&#x27;]/3.0
+p_yellow = A[&#x27;yellow_ref&#x27;]/3.0
+
+# Solve A_target = a*p_blue + b*p_yellow + c*p_red  (3 channels)
+M = np.stack([p_blue, p_yellow, p_red], axis=1)  # 3x3
+bvec = A[&#x27;target&#x27;]
+sol, res, rank, sv = np.linalg.lstsq(M, bvec, rcond=None)
+print(&quot;least-sq pumps [blue,yellow,red] =&quot;, np.round(sol,3), &quot; rank&quot;, rank)
+print(&quot;residual:&quot;, np.round(res,4) if res.size else res)
+
+# round
+pumps = np.round(sol).astype(int)
+print(&quot;rounded [blue,yellow,red] =&quot;, pumps)
+tot_dye = int(pumps.sum())
+water = 12 - tot_dye
+print(&quot;=&gt; recipe: water=%d yellow=%d red=%d blue=%d  (total=%d)&quot;%(water, pumps[1], pumps[2], pumps[0], tot_dye+water))</pre></div>
+      <div><div class="sp-h">stdout · excerpt</div><pre class="sp-code sp-out">A red_ref    = [0.0528 0.6394 1.0897]
+A blue_ref   = [0.5705 0.2443 0.217 ]
+A yellow_ref = [0.1911 0.3063 1.0127]
+A target     = [0.5846 0.4055 1.0634]
+least-sq pumps [blue,yellow,red] = [ 2.066  3.115 -0.379]  rank 3
+residual: []
+rounded [blue,yellow,red] = [2 3 0]
+=&gt; recipe: water=7 yellow=3 red=0 blue=2  (total=12)</pre></div>
+    </div>
+  </details>
+
+  <div class="demo-pair">
+  <div>
+  <h4 class="demo-h" id="plank">Stacking planks for the longest overhang</h4>
+  <p class="task-line"><b>Task.</b> Stack six planks so the top one reaches as far past the box as it can.</p>
+  <figure class="fig">
+    <video class="demo-video" controls muted loop playsinline preload="none" poster="static/videos/real/plank.jpg" aria-label="The robot stacks six planks on a box, 4 times speed"><source src="static/videos/real/plank.mp4" type="video/mp4"></video>
+  </figure>
+  </div>
+  <div>
+  <h4 class="demo-h" id="sand">Scooping sand onto a scale</h4>
+  <p class="task-line"><b>Task.</b> Scoop 50 g of sand (± 1 g) onto the scale.</p>
+  <figure class="fig">
+    <video class="demo-video" controls muted playsinline preload="none" poster="static/videos/real/sand.jpg" aria-label="The robot scoops sand from a bowl onto a kitchen scale, 4 times speed"><source src="static/videos/real/sand.mp4" type="video/mp4"></video>
+  </figure>
+  </div>
+  </div>
+
+</section>
+
+<section id="sim">
+  <h2>In simulation</h2>
+  <h4 class="demo-h" id="sim-billiards">Banking a pool shot around a blocking ball</h4>
+  <p class="task-line"><b>Task.</b> Pot the red ball into the named pocket by striking the white ball once with a paddle.</p>
+  <figure class="fig" id="fig-billiards">
+    <div class="pv bl" data-bl>
+      <div class="pv-stage">
+        <video muted playsinline preload="none" poster="static/videos/sim/billiards.jpg" aria-label="Simulated Panda with a paddle banks the red ball into the pocket"><source src="static/videos/sim/billiards.mp4" type="video/mp4"></video>
+        <svg class="pv-viz" data-viz viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="pv-card" data-card aria-live="polite"></div>
+      </div>
+      <div class="pv-track pv-prog" data-prog role="slider" tabindex="0" aria-label="Position in the video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pv-fill"></div><span class="pv-knob"></span></div>
+      <div class="pv-bar">
+        <button type="button" class="pv-pp" data-pp aria-label="Play">▶</button>
+        <div class="tl pv-tl" data-tl></div>
+      </div>
+      <div class="tl-key"><span><i class="m"></i>Turn with a robot command</span><span><i></i>Turn that only looks, measures or computes</span><span>Click a turn to jump to it</span></div>
+    </div>
+    <figcaption class="figcap">The video pauses while the arm is still and draws what the model computed in those turns.</figcaption>
+  </figure>
+</section>
+
+<section id="training">
+  <h2>Procedural environments for RL</h2>
+  <figure class="fig" id="tasks">
+    <div class="anat">
+      <div class="anat-c obj"><span class="anat-k">Procedural environment</span><b>One goal</b><span>“Arrange the three blocks into a two-layer pyramid … wait for the pyramid to become still.”</span></div>
+      <span class="anat-x" aria-hidden="true">×</span>
+      <div class="anat-c"><span class="anat-k">World, sampled per episode</span>
+        <ul class="anat-l">
+          <li><b>Robot</b><span>Franka Panda · UR5e · xArm7 · ARX X5</span></li>
+          <li><b>Scene</b><span>A room from the iTHOR dataset</span></li>
+          <li><b>Objects</b><span>Each object role filled from a pool of matching assets</span></li>
+          <li><b>Camera</b><span>Random third-person camera pose</span></li>
+          <li><b>Layout</b><span>Object placement from the random seed</span></li>
+        </ul>
+      </div>
+      <span class="anat-x" aria-hidden="true">→</span>
+      <div class="anat-c rew"><span class="anat-k">Reward</span><b>1 or 0</b><span>The simulator checks the success condition when the episode ends. No per-step reward.</span></div>
+    </div>
+  </figure>
+
+  <figure class="fig">
+    <div class="fam-tabs" role="tablist" aria-label="Procedural environments" id="fam-tabs"></div>
+    <div class="fam-panel" id="fam-panel"></div>
+    <figcaption class="figcap">Three sampled instances of each procedural environment.</figcaption>
+  </figure>
+
+  <h3>More procedural environments, better zero-shot results</h3>
+
+  <figure class="fig" id="fig-pools">
+    <div class="pools2">
+      <div class="pool-res"><p class="fig-label">RoboCasa · success rate, %</p><div class="chart" id="pool-chart"></div></div>
+      <div class="pool-res"><p class="fig-label">LIBERO · success rate, %</p><div class="chart" id="pool-chart-libero"></div></div>
+    </div>
+    <figcaption class="figcap">Zero-shot success rate on two benchmarks not used in training. Each bar is a separate model; the three differ only in the number of procedural environments they were trained on.</figcaption>
+  </figure>
+</section>
+
+<section id="benchmarks">
+  <h2>Zero-shot on four benchmarks</h2>
+  <p>The 512-environment model, unchanged, on four public manipulation benchmarks:</p>
+
+  <figure class="fig" id="fig-bench">
+    <div class="fig-well">
+      <div class="legend bl-legend">
+        <span><i class="sw ours"></i>PRIME, zero-shot</span>
+        <span><i class="sw ours tl"></i><em class="tooltag">+tools</em>PRIME with 3 new APIs, zero-shot</span>
+        <span><i class="sw zs"></i>Base model or PEAR, zero-shot here</span>
+        <span><i class="sw tr"></i>PEAR, trained on this benchmark</span>
+      </div>
+      <div class="bench" id="bench"></div>
+    </div>
+    <figcaption class="figcap">Success rate (%). Base is Qwen3.8-27B before robot training, evaluated by us. PEAR is built on the same base; its numbers are from its paper as of Dec 10, 2026. <em class="tooltag">+tools</em>: three functions added to the robot API at test time and described only in the system prompt, with no further training: segmentation (SAM 3), grasp sampling (GraspGen) and collision-free motion planning (cuRobo).</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <div class="gallery" id="gallery"></div>
+    <figcaption class="figcap">Successful episodes from RoboLab, RoboDojo and LIBERO, at 1× speed. Hover or tap to play.</figcaption>
+  </figure>
+</section>
+
+<section id="general">
+  <h2>General capabilities preserved</h2>
+  <p>The 512-environment model against the base model on nine non-robot benchmarks: <b>every change is within ±2.3 points, and none is statistically significant.</b></p>
+  <figure class="fig">
+    <p class="fig-label">Change vs. base model, points · 95% paired confidence interval</p>
+    <div class="fig-well"><div class="dots" id="dots"></div></div>
+    <figcaption class="figcap">Score change of the 512-environment model relative to the base model on nine general benchmarks (math, science, coding, instruction following and visual understanding), with 95% paired confidence intervals.</figcaption>
+  </figure>
+</section>
+
+<section id="related">
+  <h2>Related work</h2>
+  <p class="fig-label">Training sources and policy interfaces</p>
+  <div class="tbl-wrap rw-wrap" tabindex="0" role="region" aria-label="Training sources and policy interfaces, scrollable table">
+    <table class="t rw2">
+      <colgroup><col class="c-m"><col class="c-s"><col class="c-a"><col class="c-p"><col class="c-y"><col class="c-y"></colgroup>
+      <thead>
+        <tr><th scope="col">Method</th><th scope="col">Training sources</th><th scope="col">Actions</th><th scope="col">Perception aids</th><th class="yn" scope="col">SFT</th><th class="yn" scope="col">RL</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Neso-27B</th><td>LIBERO</td><td>API calls</td><td>None</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">Phycoder</th><td>LIBERO</td><td>API calls</td><td>None</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">TurboRUA</th><td>LIBERO</td><td>API calls</td><td>None</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">EmbodyAgent</th><td>LIBERO</td><td>Python</td><td>None</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">CaPtain</th><td>LIBERO</td><td>Python</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">Fast-RUA (no SFT)</th><td>LIBERO</td><td>Python</td><td>External tools</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="row">AgenticRoboRL (CaP-X)</th><td>LIBERO-PRO</td><td>Python</td><td>Privileged state</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">PyRUA-Lean Coder v0.1</th><td>LIBERO-PRO</td><td>Python</td><td>External tools</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="row">PEAR</th><td>LIBERO, RoboDojo</td><td>API calls</td><td>None</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">RoboHarness-RL</th><td>LIBERO-PRO, RoboTwin&nbsp;2.0</td><td>API calls</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">PyRUA-Coder 1.0</th><td>LIBERO, RoboDojo</td><td>Python</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">Lento 1.0</th><td>LIBERO-130, RoboTwin, RoboCasa, RoboPainter</td><td>Python</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td></tr>
+        <tr><th scope="row">Fast-RUA</th><td>LIBERO, LIBERO-PRO, RoboDojo, RoboTwin&nbsp;2.0, RoboCasa</td><td>Python</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">SPAR-9B</th><td>LIBERO, RoboDojo, RoboCasa-24, CALVIN, RoboTwin&nbsp;2.0, BridgeData&nbsp;V2, Fractal</td><td>API calls</td><td>None</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="row">CaP-RL (S1)</th><td>robosuite</td><td>Python</td><td>Privileged state</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">RoMA</th><td>New task sets</td><td>API calls</td><td>None</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">ZAP</th><td>New task sets</td><td>API calls</td><td>External tools</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+        <tr><th scope="row">RoboUniverse-10K</th><td>New task sets</td><td>Python</td><td>None</td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td></tr>
+      </tbody>
+      <tbody>
+        <tr class="ours"><th scope="row">PRIME (ours)</th><td>512 procedural environments</td><td>Python</td><td>None</td><td class="yn n"><span aria-hidden="true">&ndash;</span><span class="sr-only">No</span></td><td class="yn y"><span aria-hidden="true">&check;</span><span class="sr-only">Yes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">Of the 17 prior studies, 13 train on LIBERO or its variants. PRIME trains on 512 procedural environments and holds out all four benchmarks. RoboHarness-RL trains separately on each suite. <em>None</em> means no external perception tools or privileged state.</p>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <ol class="limits">
+    <li><b>It is slow.</b> The model thinks for minutes per task. The formula demo took 14.6 minutes for about 2 minutes of robot motion. All videos here cut that thinking time. We have not optimized for inference speed yet; that is future work.</li>
+    <li><b>The real-robot demos need detailed instructions.</b> A short, high-level instruction is not enough.</li>
+    <li><b>Reasoning weakens when the context gets long.</b> Over a long episode the model’s reasoning is still limited. This needs a stronger base model.</li>
+  </ol>
+</section>
+
+<section id="bibtex">
+  <h2>Citation</h2>
+  <div class="bib">
+    <button type="button" id="copy-bib">Copy</button>
+<pre id="bib-text">@article{prime2026,
+  title   = {{PRIME}: Scaling Robotic Problem Solving Agents
+             through {RL} in Programmable Physical Worlds},
+  author  = {Qiu, Xiaowen and Zhou, Qinhong and Hu, Diyi and Jiang, Keyue and Yang, Zeyuan and Yang, Yuncong and Chen, Jiaben and Zhang, Hongxin and Lin, Chunru and Sathe, Aneesh and Wang, Yian and Chen, Sunli and Held, David and Wu, Jiajun and Griffiths, Thomas L. and Choi, Yejin and Matusik, Wojciech and Tenenbaum, Joshua B. and Zeng, Hanqing and Gan, Chuang},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+  </article>
+</div>
+
+<footer class="foot gutter">
+  Page layout adapted from the UMass Embodied AGI project pages, which build on the <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> template.
+</footer>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="static/js/data.js"></script>
+<script src="static/js/index.js"></script>
+<script src="static/js/highlight-lite.js"></script>
+<script src="static/js/billiards-data.js"></script>
+<script src="static/js/billiards.js"></script>
+</body>
+</html>

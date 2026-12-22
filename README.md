@@ -3,6 +3,7 @@
 <p align="center"><b>Scaling Robotic Problem Solving Agents through RL in Programmable Physical Worlds</b></p>
 
 <p align="center">
+  <a href="assets/paper.pdf">Paper</a> ·
   <a href="https://umass-embodied-agi.github.io/PRIME/">Project page</a> ·
   <a href="https://umass-embodied-agi.github.io/PRIME/#real">Robot demos</a> ·
   <a href="https://huggingface.co/zhouqh/PRIME-27B">Model</a> ·

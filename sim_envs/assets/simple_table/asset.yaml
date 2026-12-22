@@ -1,0 +1,9 @@
+id: simple_table
+
+model:
+  format: mjcf
+  files:
+    model: table.xml
+
+table:
+  root_body: table

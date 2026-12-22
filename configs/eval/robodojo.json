@@ -1,0 +1,103 @@
+{
+  "agent": {
+    "task": "robodojo",
+    "seed": 0,
+    "robot": "x5",
+    "embodiment": "robodojo_x5",
+    "environment": "default",
+    "observation_cameras": [
+      "agentview",
+      "left_wrist",
+      "right_wrist"
+    ],
+    "image_size": [
+      480,
+      640
+    ],
+    "model_image_size": [
+      480,
+      640
+    ],
+    "environment_briefing": {
+      "coordinate_frame": "Robot-base coordinates, right-handed and in metres, one frame for both arms: the origin is midway between the two arms' bases, at the height they are mounted at; +z is upward, +x points forward from the arms toward the table in front of the robot, and +y points to the robot's left (toward the left arm)."
+    },
+    "image_history_limit": 3,
+    "history_window_tokens": 224000,
+    "control_economy": null,
+    "code": {
+      "python_timeout_seconds": 60,
+      "stdout_limit_chars": 8000,
+      "depth": true,
+      "reachability_api": true,
+      "move_tcp_speed": false
+    },
+    "vllm": {
+      "max_model_len": 262144,
+      "dtype": "bfloat16",
+      "enable_auto_tool_choice": true,
+      "tool_call_parser": "qwen3_xml",
+      "reasoning_parser": "qwen3",
+      "trust_remote_code": true
+    },
+    "physics_steps_per_action": 20,
+    "max_control_steps": 40000,
+    "max_tool_control_steps": 300,
+    "max_turns": 60,
+    "max_total_tokens": 30000000,
+    "max_wall_time_seconds": 43200,
+    "model": {
+      "name": "prime",
+      "base_url": "http://127.0.0.1:18000/v1",
+      "temperature": 0.2,
+      "max_tokens": 8192,
+      "timeout_seconds": 1800,
+      "extra_body": {
+        "chat_template_kwargs": {
+          "enable_thinking": true,
+          "preserve_thinking": true,
+          "reasoning_effort": "low"
+        }
+      },
+      "thinking_token_budget": 4096
+    },
+    "plugins": {}
+  },
+  "benchmark": {
+    "backend": "robodojo",
+    "depth_noise": {
+      "baseline_m": 0.095,
+      "disparity_step_px": 0.03125,
+      "filter_size": 3,
+      "inlier_threshold_range": [
+        0.01,
+        0.05
+      ],
+      "match_prob_range": [
+        0.4,
+        0.6
+      ],
+      "min_depth_m": 0.34,
+      "max_depth_m": 10.0,
+      "working_downsample": 4
+    },
+    "sensor_briefing": "The depth cameras are Intel RealSense D455 stereo depth cameras: the depth images, and the point clouds built from them, are noisy real-sensor measurements, not ground truth.",
+    "depth_edge_filter": {
+      "window_px": 3,
+      "relative_jump": 0.02
+    },
+    "robot_mask_dilation_px": 2,
+    "task_notes": [
+      "Decide how to grasp an object from its geometry; do not assume that the object's centre is the place to grasp it."
+    ]
+  },
+  "episodes": {
+    "file": "../episodes/robodojo.jsonl"
+  },
+  "resources": {
+    "gpu_util": 0.76,
+    "planner_cache_size": 2,
+    "max_consecutive_sim_errors_per_gpu": 3,
+    "max_sim_errors_per_job": 10,
+    "max_sim_error_attempts_per_episode": 2
+  }
+}

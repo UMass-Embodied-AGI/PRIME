@@ -1,0 +1,5 @@
+id: sketchfab_pool_table_mark_peters
+model:
+  format: mjcf
+  files:
+    model: model.xml

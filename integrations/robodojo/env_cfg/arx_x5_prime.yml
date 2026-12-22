@@ -1,0 +1,19 @@
+config_name: arx_x5  # the official eval layouts are found by this name
+
+config:
+  sim: sim_config
+  scene: default
+  robot: dual_x5
+  camera: camera_config_prime
+
+observation:
+  collect_freq: 25
+  robot:
+    joint_states: true
+    world_ee_state: true
+  vision:
+    approximate_depth: false
+    depth: true
+    intrinsic_matrix: true
+    extrinsic_matrix: false  # RoboDojo's extrinsics fail on Isaac Sim 6.1; benchmark_envs/robodojo.py reads the camera poses
+    shape: true

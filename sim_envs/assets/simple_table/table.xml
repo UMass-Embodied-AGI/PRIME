@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="simple_table">
+  <asset>
+    <material name="wood" rgba=".58 .34 .16 1" reflectance=".05" shininess=".2" />
+    <material name="prime_collision_hidden" rgba="0 0 0 0" />
+  </asset>
+  <worldbody>
+    <body name="table">
+      <geom name="tabletop" type="box" pos="0 0 -.03" size=".45 .4 .03" material="prime_collision_hidden" friction="1 .005 .0001" rgba="0.5 0.5 0.5 0" group="0" />
+      <geom type="box" pos="0 0 -.03" size=".45 .4 .03" material="wood" friction="1 .005 .0001" contype="0" conaffinity="0" group="1" mass="0" />
+      <geom name="leg_front_left" type="box" pos=".38 -.33 -.38" size=".035 .035 .35" material="prime_collision_hidden" rgba="0.5 0.5 0.5 0" group="0" />
+      <geom type="box" pos=".38 -.33 -.38" size=".035 .035 .35" material="wood" contype="0" conaffinity="0" group="1" mass="0" />
+      <geom name="leg_front_right" type="box" pos=".38 .33 -.38" size=".035 .035 .35" material="prime_collision_hidden" rgba="0.5 0.5 0.5 0" group="0" />
+      <geom type="box" pos=".38 .33 -.38" size=".035 .035 .35" material="wood" contype="0" conaffinity="0" group="1" mass="0" />
+      <geom name="leg_back_left" type="box" pos="-.38 -.33 -.38" size=".035 .035 .35" material="prime_collision_hidden" rgba="0.5 0.5 0.5 0" group="0" />
+      <geom type="box" pos="-.38 -.33 -.38" size=".035 .035 .35" material="wood" contype="0" conaffinity="0" group="1" mass="0" />
+      <geom name="leg_back_right" type="box" pos="-.38 .33 -.38" size=".035 .035 .35" material="prime_collision_hidden" rgba="0.5 0.5 0.5 0" group="0" />
+      <geom type="box" pos="-.38 .33 -.38" size=".035 .035 .35" material="wood" contype="0" conaffinity="0" group="1" mass="0" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,186 @@
+From b98554af1c12abbecdfe698b3c7c7bd28e3a5e62 Mon Sep 17 00:00:00 2001
+From: openhands <openhands@all-hands.dev>
+Date: Sat, 3 Oct 2026 22:06:05 +0000
+Subject: [PATCH 2/3] Preserve Lab2 rendering presets for denoised Lab3 camera
+ observations
+
+Retain upstream quality/balanced/performance settings removed from Lab3.
+
+Co-authored-by: openhands <openhands@all-hands.dev>
+---
+ env/environment/base_env.py             | 22 ++++++++++++++-
+ env_cfg/rendering_modes/balanced.kit    | 36 +++++++++++++++++++++++++
+ env_cfg/rendering_modes/performance.kit | 35 ++++++++++++++++++++++++
+ env_cfg/rendering_modes/quality.kit     | 36 +++++++++++++++++++++++++
+ 4 files changed, 128 insertions(+), 1 deletion(-)
+ create mode 100644 env_cfg/rendering_modes/balanced.kit
+ create mode 100644 env_cfg/rendering_modes/performance.kit
+ create mode 100644 env_cfg/rendering_modes/quality.kit
+
+diff --git a/env/environment/base_env.py b/env/environment/base_env.py
+index 355ca26..6692859 100644
+--- a/env/environment/base_env.py
++++ b/env/environment/base_env.py
+@@ -1,4 +1,6 @@
+ from collections.abc import Sequence, Sequence as SequenceABC
++from pathlib import Path
++import tomllib
+ from typing import Any
+ 
+ import gymnasium as gym
+@@ -83,8 +85,26 @@ def _apply_physx_settings(physx_cfg, config):
+ 
+ 
+ def _apply_render_settings(render_cfg, render_config, frequency_settings):
++    mode = render_config.get("rendering_mode") or "balanced"
++    if mode not in {"quality", "balanced", "performance"}:
++        raise ValueError(f"Unsupported rendering mode: {mode}")
++    preset_path = Path(__file__).resolve().parents[2] / "env_cfg" / "rendering_modes" / f"{mode}.kit"
++    with preset_path.open("rb") as stream:
++        preset = tomllib.load(stream)
++
++    def flatten(node, prefix=""):
++        for key, value in node.items():
++            path = f"{prefix}/{key}"
++            if isinstance(value, dict):
++                yield from flatten(value, path)
++            else:
++                yield path, value
++
++    # Lab 3 removed the Lab 2 render presets; apply them before explicit overrides.
++    apply_isaac_rtx_global_settings(IsaacRtxRendererGlobalSettingsCfg(carb_settings=dict(flatten(preset))))
+     for key in _RENDER_KEYS:
+-        setattr(render_cfg, key, render_config[key])
++        if key != "rendering_mode":
++            setattr(render_cfg, key, render_config[key])
+ 
+     carb_settings = render_config.get("carb_settings") or {}
+     if isinstance(carb_settings, DictConfig):
+diff --git a/env_cfg/rendering_modes/balanced.kit b/env_cfg/rendering_modes/balanced.kit
+new file mode 100644
+index 0000000..ee92625
+--- /dev/null
++++ b/env_cfg/rendering_modes/balanced.kit
+@@ -0,0 +1,36 @@
++rtx.translucency.enabled = false
++
++rtx.reflections.enabled = false
++rtx.reflections.denoiser.enabled = true
++
++# this will be ignored when RR (dldenoiser) is enabled
++# rtx.directLighting.sampledLighting.denoisingTechnique = 0
++rtx.directLighting.sampledLighting.enabled = true
++
++rtx.sceneDb.ambientLightIntensity = 1.0
++
++rtx.shadows.enabled = true
++
++rtx.indirectDiffuse.enabled = false
++rtx.indirectDiffuse.denoiser.enabled = true
++
++# rtx.domeLight.upperLowerStrategy = 3
++
++rtx.ambientOcclusion.enabled = false
++rtx.ambientOcclusion.denoiserMode = 1
++
++rtx.raytracing.subpixel.mode = 0
++rtx.raytracing.cached.enabled = true
++
++# DLSS frame gen does not yet support tiled camera well
++rtx-transient.dlssg.enabled = false
++rtx-transient.dldenoiser.enabled = true
++
++# Set the DLSS model
++rtx.post.dlss.execMode = 1 # can be 0 (Performance), 1 (Balanced), 2 (Quality), or 3 (Auto)
++
++# Avoids replicator warning
++rtx.pathtracing.maxSamplesPerLaunch = 1000000
++
++# Avoids silent trimming of tiles
++rtx.viewTile.limit = 1000000
+diff --git a/env_cfg/rendering_modes/performance.kit b/env_cfg/rendering_modes/performance.kit
+new file mode 100644
+index 0000000..3cfe6e8
+--- /dev/null
++++ b/env_cfg/rendering_modes/performance.kit
+@@ -0,0 +1,35 @@
++rtx.translucency.enabled = false
++
++rtx.reflections.enabled = false
++rtx.reflections.denoiser.enabled = false
++
++rtx.directLighting.sampledLighting.denoisingTechnique = 0
++rtx.directLighting.sampledLighting.enabled = false
++
++rtx.sceneDb.ambientLightIntensity = 1.0
++
++rtx.shadows.enabled = true
++
++rtx.indirectDiffuse.enabled = false
++rtx.indirectDiffuse.denoiser.enabled = false
++
++rtx.domeLight.upperLowerStrategy = 3
++
++rtx.ambientOcclusion.enabled = false
++rtx.ambientOcclusion.denoiserMode = 1
++
++rtx.raytracing.subpixel.mode = 0
++rtx.raytracing.cached.enabled = false
++
++# DLSS frame gen does not yet support tiled camera well
++rtx-transient.dlssg.enabled = false
++rtx-transient.dldenoiser.enabled = false
++
++# Set the DLSS model
++rtx.post.dlss.execMode = 0 # can be 0 (Performance), 1 (Balanced), 2 (Quality), or 3 (Auto)
++
++# Avoids replicator warning
++rtx.pathtracing.maxSamplesPerLaunch = 1000000
++
++# Avoids silent trimming of tiles
++rtx.viewTile.limit = 1000000
+diff --git a/env_cfg/rendering_modes/quality.kit b/env_cfg/rendering_modes/quality.kit
+new file mode 100644
+index 0000000..8e966dd
+--- /dev/null
++++ b/env_cfg/rendering_modes/quality.kit
+@@ -0,0 +1,36 @@
++rtx.translucency.enabled = true
++
++rtx.reflections.enabled = true
++rtx.reflections.denoiser.enabled = true
++
++# this will be ignored when RR (dldenoiser) is enabled
++# rtx.directLighting.sampledLighting.denoisingTechnique = 0
++rtx.directLighting.sampledLighting.enabled = true
++
++rtx.sceneDb.ambientLightIntensity = 1.0
++
++rtx.shadows.enabled = true
++
++rtx.indirectDiffuse.enabled = true
++rtx.indirectDiffuse.denoiser.enabled = true
++
++# rtx.domeLight.upperLowerStrategy = 4
++
++rtx.ambientOcclusion.enabled = true
++rtx.ambientOcclusion.denoiserMode = 0
++
++rtx.raytracing.subpixel.mode = 1
++rtx.raytracing.cached.enabled = true
++
++# DLSS frame gen does not yet support tiled camera well
++rtx-transient.dlssg.enabled = false
++rtx-transient.dldenoiser.enabled = true
++
++# Set the DLSS model
++rtx.post.dlss.execMode = 2 # can be 0 (Performance), 1 (Balanced), 2 (Quality), or 3 (Auto)
++
++# Avoids replicator warning
++rtx.pathtracing.maxSamplesPerLaunch = 1000000
++
++# Avoids silent trimming of tiles
++rtx.viewTile.limit = 1000000
+-- 
+2.34.1
+

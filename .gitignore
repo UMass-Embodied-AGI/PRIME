@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+outputs/
+
+# Local Python environments and tools
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+.ipynb_checkpoints/
+
+# Local runs, weights and credentials
+/logs/
+/checkpoints/
+/models/
+*.log
+slurm-*.out
+.env
+.env.local
+.DS_Store

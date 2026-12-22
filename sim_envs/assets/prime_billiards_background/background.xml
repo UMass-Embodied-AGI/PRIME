@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="prime_billiards_background">
+  <visual>
+    <global offwidth="1024" offheight="1024" />
+    <headlight ambient=".35 .35 .35" diffuse=".7 .7 .7" specular=".2 .2 .2" />
+    <rgba haze=".15 .18 .22 1" />
+  </visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".55 .65 .8" rgb2=".08 .1 .15" width="512" height="3072" />
+    <texture name="floor_texture" type="2d" builtin="checker" rgb1=".18 .2 .24" rgb2=".28 .3 .34" width="256" height="256" />
+    <material name="floor_material" texture="floor_texture" texrepeat="4 4" texuniform="true" reflectance=".08" />
+    <material name="prime_collision_hidden" rgba="0 0 0 0" />
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" pos="0 0 -.75" size="3 3 .05" material="prime_collision_hidden" rgba="0.5 0.5 0.5 0" group="0" />
+    <geom type="plane" pos="0 0 -.75" size="3 3 .05" material="floor_material" contype="0" conaffinity="0" group="1" mass="0" />
+    <light name="key_light" pos=".4 -.6 2" dir="0 0 -1" directional="true" />
+    <light name="fill_light" pos="-.5 .8 1.2" diffuse=".45 .45 .45" />
+    <camera name="front" mode="fixed" pos="1.17 0 1.2624" xyaxes="0 1 0 -0.866 0 0.5" fovy="40" />
+  </worldbody>
+</mujoco>

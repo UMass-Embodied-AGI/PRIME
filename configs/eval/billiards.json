@@ -1,0 +1,71 @@
+{
+  "agent": {
+    "task": "billiards",
+    "robot": "panda_billiards_paddle",
+    "embodiment": "panda_billiards_paddle",
+    "environment": "billiards_clean",
+    "observation_cameras": [
+      "front",
+      "wrist"
+    ],
+    "image_size": [
+      512,
+      512
+    ],
+    "model_image_size": [
+      512,
+      512
+    ],
+    "environment_briefing": {
+      "coordinate_frame": "Robot-base coordinates, right-handed and in metres. In this fixed-base setup +z is upward, +x points from the base toward the table, and +y is the other horizontal base axis.",
+      "table_surface": "The pool table stands on a tabletop whose top is the plane z=0 in robot-base coordinates."
+    },
+    "image_history_limit": 3,
+    "history_window_tokens": 224000,
+    "control_economy": null,
+    "code": {
+      "python_timeout_seconds": 60,
+      "stdout_limit_chars": 8000,
+      "depth": false,
+      "reachability_api": false,
+      "move_tcp_speed": true
+    },
+    "vllm": {
+      "max_model_len": 262144,
+      "dtype": "bfloat16",
+      "enable_auto_tool_choice": true,
+      "tool_call_parser": "qwen3_xml",
+      "reasoning_parser": "qwen3",
+      "trust_remote_code": true
+    },
+    "physics_steps_per_action": 20,
+    "max_control_steps": 9000,
+    "max_tool_control_steps": 300,
+    "max_turns": 60,
+    "max_total_tokens": 30000000,
+    "max_wall_time_seconds": 43200,
+    "model": {
+      "name": "prime",
+      "base_url": "http://127.0.0.1:18000/v1",
+      "temperature": 0.2,
+      "max_tokens": 8192,
+      "timeout_seconds": 1800,
+      "extra_body": {
+        "chat_template_kwargs": {
+          "enable_thinking": true,
+          "preserve_thinking": true,
+          "reasoning_effort": "low"
+        }
+      },
+      "thinking_token_budget": 4096
+    },
+    "plugins": {
+      "embodiments": [
+        "sim_envs.tasks._billiards.embodiment:register"
+      ]
+    }
+  },
+  "episodes": "../episodes/billiards.jsonl",
+  "concurrent_episodes": 4,
+  "gpu_util": 0.82
+}

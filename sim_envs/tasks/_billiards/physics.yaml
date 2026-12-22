@@ -1,0 +1,12 @@
+# Billiards physics, written into the compiled model at every reset (physics.apply).
+
+timestep: 0.001            # the engine's fixed physics step (MujocoEngine); checked, not set
+ball:
+  solref: [0.005, 0.2]
+  solimp: [0.9, 0.95]
+cushion:
+  timeconst: 0.02
+  solimp: [0.9, 0.95]
+  rolling: 0.02            # m: blocks vertical-axis spin at the cushion so friction removes tangential speed
+  zeta: 0.12
+  mu: 0.12

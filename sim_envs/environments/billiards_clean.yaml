@@ -1,0 +1,4 @@
+robot: panda_billiards_paddle
+table: simple_table
+background: prime_billiards_background
+table_surface_pose: [0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]

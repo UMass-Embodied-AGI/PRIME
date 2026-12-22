@@ -1,0 +1,10 @@
+Source: MuJoCo Menagerie
+Repository: https://github.com/google-deepmind/mujoco_menagerie
+Commit: 4d038b3feae26ec82b46a4d586379114012a8ac7
+Original directory: franka_emika_panda
+
+All meshes are copied unchanged. Local panda.xml changes:
+
+- gripper position gain increased from 100 to 1000 N/m;
+- gripper actuator force limited to +/-40 N;
+- fingertip pads use friction="2 0.05 0.0001" and condim="4".

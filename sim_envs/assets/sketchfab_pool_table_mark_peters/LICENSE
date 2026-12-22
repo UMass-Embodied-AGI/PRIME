@@ -1,0 +1,12 @@
+Pool table visual assets
+
+The wood frame (frame.obj) and base-color atlas (table_atlas.png) derive
+from the Sketchfab pool table by Mark Peters, https://sketchfab.com/mark-peters.
+See SOURCE for the source file checksum and changes.
+
+The project Apache-2.0 license excludes these third-party materials.
+The source license for this particular download has not been verified.
+Confirm redistribution terms with the original source before distribution.
+
+The project-generated collision geometry, cloth, cushions and pocket meshes
+are covered by the project license.

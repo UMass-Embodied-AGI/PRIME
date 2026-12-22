@@ -1,0 +1,18 @@
+id: BL22T
+instruction: "On the small pool table there are a white cue ball, a red ball and a yellow ball; every ball is 30 mm in diameter. The playing surface between the cushion faces is 0.60 m long and 0.35 m wide. The cushions around it are 30 mm wide and their tops are 25 mm above the playing surface; they are covered with the same green cloth as the playing surface. Make the red ball drop into {pocket} by striking the white cue ball with a face of the paddle. Only one strike of the white ball counts. The first contact between the paddle (or any part of the robot) and the white ball that moves the white ball is your shot, even an accidental graze while you move or lower the paddle; touching the white ball again after it has moved fails the task. The white ball must not drop into a pocket, the yellow ball must not move by 1 cm or more or drop into a pocket, and the paddle and robot must not touch the red or yellow balls. The result is judged once every ball has stopped. A paddle is rigidly fixed below the gripper (opening or closing the gripper does not change it). The paddle is a rigid flat plate 70 mm wide, 30 mm tall and 5 mm thick. In the TCP frame its centre is at [0, 0, 0.070] m; it spans TCP y from -0.035 to 0.035 m and TCP z from 0.055 to 0.085 m, and its two faces are the planes TCP x = -0.0025 m and TCP x = +0.0025 m, so each face's normal is along the TCP x axis (either face may be used). Table pose (exact, in the robot base frame, metres): the table is fixed and its long axis is along base y. The playing surface is the plane z = 0.060, so a resting ball centre is at z = 0.075. The cushion faces are the lines x = 0.295 (the long cushion nearer the robot), x = 0.645 (the long cushion farther from the robot), y = -0.300 and y = +0.300 (the short cushions). Pocket mouth centres a ball centre should pass through: far-left corner (0.626, 0.281), far-right corner (0.626, -0.281), near-left corner (0.314, 0.281), near-right corner (0.314, -0.281), far side (0.645, 0.000), near side (0.295, 0.000)."
+roles:
+  pool_table:
+    asset: sketchfab_pool_table_mark_peters
+    base_motion: fixed
+  cue_ball:
+    asset: prime_billiard_ball_white
+    base_motion: free
+  target_ball:
+    asset: prime_billiard_ball_red
+    base_motion: free
+  obstacle_1:
+    asset: prime_billiard_ball_yellow
+    base_motion: free
+logic_entrypoint: sim_envs.tasks._billiards.logic:BilliardsLogic
+instruction_values_entrypoint: sim_envs.tasks._billiards.scene:select_level2
+initial_layout_entrypoint: sim_envs.tasks._billiards.scene:sample_layout

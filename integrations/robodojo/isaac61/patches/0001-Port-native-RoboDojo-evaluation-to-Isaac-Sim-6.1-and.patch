@@ -1,0 +1,462 @@
+From 66a98e1b32a297ef471452f296b1b681ce683014 Mon Sep 17 00:00:00 2001
+From: openhands <openhands@all-hands.dev>
+Date: Sat, 3 Oct 2026 21:47:33 +0000
+Subject: [PATCH 1/3] Port native RoboDojo evaluation to Isaac Sim 6.1 and Lab
+ 3
+
+Preserve external WXYZ poses across Lab3 XYZW boundaries and bind legacy object physics to the Lab stage.
+
+Co-authored-by: openhands <openhands@all-hands.dev>
+---
+ env/camera_manager/capture/camera_view.py |  6 ++++
+ env/environment/base_env.py               | 39 +++++++++++++++++------
+ env/environment/isaac/direct_rl_env.py    |  2 +-
+ env/environment/isaac/isaac_rl_env.py     |  6 ++--
+ env/robot_manager/robot_config/franka.py  |  8 ++---
+ env/robot_manager/robot_config/x5.py      |  8 ++---
+ env/robot_manager/robot_manager.py        | 30 ++++++++++-------
+ env/scene_manager/objects/fluid.py        |  3 +-
+ env/scene_manager/objects/ground.py       |  2 +-
+ env/scene_manager/objects/table.py        |  3 +-
+ src/eval_client/main.py                   | 22 +++++++++++++
+ utils/usd_schema.py                       | 18 +++++++++++
+ 12 files changed, 110 insertions(+), 37 deletions(-)
+
+diff --git a/env/camera_manager/capture/camera_view.py b/env/camera_manager/capture/camera_view.py
+index 39fbec1..fabc8df 100644
+--- a/env/camera_manager/capture/camera_view.py
++++ b/env/camera_manager/capture/camera_view.py
+@@ -308,6 +308,12 @@ class CameraView(XFormPrim):
+         else:
+             tiled_data: wp.array = data
+             info = {}
++        expected_size = self.tiled_resolution[0] * self.tiled_resolution[1] * spec["channels"]
++        if tiled_data.size != expected_size:
++            raise RuntimeError(
++                f"Invalid {annotator_type} camera buffer: expected {expected_size} values, "
++                f"got {tiled_data.size} with shape {tiled_data.shape}"
++            )
+         # tiled image
+         if tiled:
+             shape = (*self.tiled_resolution, spec["channels"])
+diff --git a/env/environment/base_env.py b/env/environment/base_env.py
+index bcde808..355ca26 100644
+--- a/env/environment/base_env.py
++++ b/env/environment/base_env.py
+@@ -4,12 +4,16 @@ from typing import Any
+ import gymnasium as gym
+ from isaaclab.envs import DirectRLEnvCfg
+ from isaaclab.scene import InteractiveSceneCfg
+-from isaaclab_tasks.utils import parse_env_cfg  # this need dynamic import
++from isaaclab.sim.utils.stage import get_current_stage_id
++from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
++from isaaclab_physx.renderers.isaac_rtx_renderer_utils import apply_isaac_rtx_global_settings
++from isaacsim.core.simulation_manager import SimulationManager
+ from isaacsim.core.utils.stage import get_current_stage
+ from omegaconf import DictConfig, OmegaConf
+-from omni.physx import acquire_physx_interface
++import omni.physics.tensors
++from omni.physx import get_physx_interface
+ 
+-from env.environment.isaac.isaac_rl_env import IsaacRLEnv
++from env.environment.isaac.isaac_rl_env import IsaacRLEnv, IsaacRLEnvCfg
+ from env.seeding import seed_everywhere
+ 
+ DEFAULT_SIM_DEVICE = "cpu"
+@@ -118,7 +122,9 @@ class BaseEnv(gym.Env):
+         Args:
+             config (DictConfig): The configuration for the environment. This comes from hydra yaml.
+         """
+-        self.sim_cfg: DirectRLEnvCfg = parse_env_cfg("IsaacRLEnv-V0", device=self.device, use_fabric=self.use_fabric)
++        self.sim_cfg: DirectRLEnvCfg = IsaacRLEnvCfg()
++        self.sim_cfg.sim.device = self.device
++        self.sim_cfg.sim.use_fabric = self.use_fabric
+ 
+         self.sim_cfg.decimation = config.decimation
+         self.sim_cfg.sim.dt = config.get("dt", 1 / 60)
+@@ -151,6 +157,13 @@ class BaseEnv(gym.Env):
+         except Exception:
+             traceback.print_exc()
+             raise
++        # Sim 6.1 legacy prims ignore the supplied view and read this singleton.
++        # initialize_physics() would restart PhysX and invalidate Lab-owned handles.
++        self._legacy_physics_view = omni.physics.tensors.create_simulation_view(
++            "numpy", stage_id=get_current_stage_id()
++        )
++        self._legacy_physics_view.set_subspace_roots("/")
++        SimulationManager._physics_sim_view = self._legacy_physics_view
+         self.env_spacing = config.scene.env_spacing
+         self.sim.env_spacing = self.env_spacing
+         self.env_origins = self.sim.scene.env_origins
+@@ -178,8 +191,10 @@ class BaseEnv(gym.Env):
+             self.config.get("frequency_settings"),
+         )
+ 
+-        _apply_render_settings(self.sim_cfg.sim.render, render_config, frequency_settings)
+-        _apply_physx_settings(self.sim_cfg.sim.physx, physx_config)
++        render_settings = IsaacRtxRendererGlobalSettingsCfg()
++        _apply_render_settings(render_settings, render_config, frequency_settings)
++        apply_isaac_rtx_global_settings(render_settings)
++        _apply_physx_settings(self.sim_cfg.sim.physics, physx_config)
+ 
+     def sim_step(self, render: bool = True):
+         """
+@@ -193,12 +208,9 @@ class BaseEnv(gym.Env):
+         This function will be called after simulation context is created
+         """
+         # enable cpu garment and deformable
+-        self.physics_interface = acquire_physx_interface()
++        self.physics_interface = get_physx_interface()
+         self.physics_interface.overwrite_gpu_setting(1)
+ 
+-        # expose physics context
+-        self.physics_context = sim.sim.get_physics_context()
+-
+     def close(self):
+         try:
+             import omni.timeline
+@@ -209,6 +221,13 @@ class BaseEnv(gym.Env):
+         except Exception as e:
+             print("[restart] timeline stop/set failed:", e)
+ 
++        legacy_view = getattr(self, "_legacy_physics_view", None)
++        if legacy_view is not None:
++            if SimulationManager.get_physics_sim_view() is legacy_view:
++                SimulationManager._physics_sim_view = None
++            legacy_view.invalidate()
++            self._legacy_physics_view = None
++
+         if self.sim is not None:
+             self.sim.close()
+             self.sim = None
+diff --git a/env/environment/isaac/direct_rl_env.py b/env/environment/isaac/direct_rl_env.py
+index 3c13f7a..e76412e 100644
+--- a/env/environment/isaac/direct_rl_env.py
++++ b/env/environment/isaac/direct_rl_env.py
+@@ -3,7 +3,7 @@ from isaaclab.envs.direct_rl_env import DirectRLEnv
+ 
+ class CustomDirectRLEnv(DirectRLEnv):
+     def sim_step(self, render: bool = True):
+-        is_rendering = self.sim.has_gui() or self.sim.has_rtx_sensors()
++        is_rendering = self.sim.is_rendering
+ 
+         for _ in range(self.cfg.decimation):
+             self._sim_step_counter += 1
+diff --git a/env/environment/isaac/isaac_rl_env.py b/env/environment/isaac/isaac_rl_env.py
+index 92f2f60..b69d18e 100644
+--- a/env/environment/isaac/isaac_rl_env.py
++++ b/env/environment/isaac/isaac_rl_env.py
+@@ -2,8 +2,9 @@ from collections.abc import Sequence
+ 
+ from isaaclab.envs import DirectRLEnvCfg
+ from isaaclab.scene import InteractiveSceneCfg
+-from isaaclab.sim import PhysxCfg, SimulationCfg
++from isaaclab.sim import SimulationCfg
+ from isaaclab.utils import configclass
++from isaaclab_physx.physics import PhysxCfg
+ 
+ from env.environment.isaac.direct_rl_env import CustomDirectRLEnv
+ 
+@@ -23,7 +24,7 @@ class IsaacRLEnvCfg(DirectRLEnvCfg):
+     sim: SimulationCfg = SimulationCfg(
+         device="cuda:0",
+         gravity=(0.0, 0.0, -9.81),
+-        physx=PhysxCfg(),
++        physics=PhysxCfg(),
+     )
+ 
+ 
+@@ -37,7 +38,6 @@ class IsaacRLEnv(CustomDirectRLEnv):
+ 
+     def _setup_scene(self):
+         self.func["_setup_scene"](self)
+-        self.scene.clone_environments(copy_from_source=True)
+         self.func["_post_setup_scene"](self)
+ 
+     def _get_observations(self):
+diff --git a/env/robot_manager/robot_config/franka.py b/env/robot_manager/robot_config/franka.py
+index 096bf2f..bef3807 100644
+--- a/env/robot_manager/robot_config/franka.py
++++ b/env/robot_manager/robot_config/franka.py
+@@ -34,24 +34,24 @@ def get_robot_config():
+                 "panda_finger_joint2": 0.04,
+             },
+             pos=(0.25, -0.25, 0.0),
+-            rot=(0.707, 0, 0, 0.707),
++            rot=(0, 0, 0.707, 0.707),
+         ),
+         actuators={
+             "panda_shoulder": ImplicitActuatorCfg(
+                 joint_names_expr=["panda_joint[1-4]"],
+-                effort_limit_sim=87.0,
++                joint_effort_limit=87.0,
+                 stiffness=1000.0,
+                 damping=200.0,
+             ),
+             "panda_forearm": ImplicitActuatorCfg(
+                 joint_names_expr=["panda_joint[5-7]"],
+-                effort_limit_sim=12.0,
++                joint_effort_limit=12.0,
+                 stiffness=400.0,
+                 damping=80.0,
+             ),
+             "panda_hand": ImplicitActuatorCfg(
+                 joint_names_expr=["panda_finger_joint.*"],
+-                effort_limit_sim=200.0,
++                joint_effort_limit=200.0,
+                 stiffness=2e3,
+                 damping=1e2,
+             ),
+diff --git a/env/robot_manager/robot_config/x5.py b/env/robot_manager/robot_config/x5.py
+index 7fb65da..83af202 100644
+--- a/env/robot_manager/robot_config/x5.py
++++ b/env/robot_manager/robot_config/x5.py
+@@ -32,20 +32,20 @@ def get_robot_config():
+                 "joint8": 0.044,
+             },
+             pos=(0.25, -0.25, 0.0),
+-            rot=(0.707, 0, 0, 0.707),
++            rot=(0, 0, 0.707, 0.707),
+         ),
+         actuators={
+             "arm": ImplicitActuatorCfg(
+                 joint_names_expr=["joint[1-6]"],
+-                effort_limit_sim=100.0,
+-                velocity_limit_sim=5.0,
++                joint_effort_limit=100.0,
++                joint_velocity_limit=5.0,
+                 stiffness=4400.0,
+                 damping=40.0,
+                 armature=0.01,
+             ),
+             "gripper": ImplicitActuatorCfg(
+                 joint_names_expr=["joint7", "joint8"],
+-                effort_limit_sim=100.0,
++                joint_effort_limit=100.0,
+                 stiffness=2300,
+                 damping=100,
+             ),
+diff --git a/env/robot_manager/robot_manager.py b/env/robot_manager/robot_manager.py
+index 11b552c..8c95650 100644
+--- a/env/robot_manager/robot_manager.py
++++ b/env/robot_manager/robot_manager.py
+@@ -89,10 +89,10 @@ class RobotManager:
+         for idx, robot in enumerate(self.robot_list):
+             key = self.robot_key[idx]
+             if robot.robot_type == "arm":
+-                target_joints = key.data.default_joint_pos.clone()
+-                target_vel = key.data.default_joint_vel.clone()
+-                key.set_joint_position_target(target_joints)
+-                key.set_joint_velocity_target(target_vel)
++                target_joints = key.data.default_joint_pos.torch.clone()
++                target_vel = key.data.default_joint_vel.torch.clone()
++                key.set_joint_position_target_index(target=target_joints)
++                key.set_joint_velocity_target_index(target=target_vel)
+ 
+     def set_robot_init_state(self, env_idx_list=None):
+         if env_idx_list is None:
+@@ -145,7 +145,9 @@ class RobotManager:
+         key = self.robot_key[self.robot_list.index(robot)]
+         entity_link = key.body_names
+         env_origin_pos = deepcopy(self.scene.env_origins)
+-        link_pose = key.data.body_link_pose_w.clone()
++        link_pose = key.data.body_link_pose_w.torch.clone()
++        # Lab uses XYZW; RoboDojo observations and planners retain WXYZ.
++        link_pose[..., 3:7] = link_pose[..., [6, 3, 4, 5]]
+ 
+         if link_name not in entity_link:
+             raise ValueError(f"Link name {link_name} not found in robot {robot.robot_name}")
+@@ -176,7 +178,7 @@ class RobotManager:
+         results = {}
+         key = self.robot_key[self.robot_list.index(robot)]
+         arm_indices = robot.arm_joint_indices
+-        joint_state = key.data.joint_pos.clone()
++        joint_state = key.data.joint_pos.torch.clone()
+         for env_idx in range(self.num_envs):
+             if env_idx in env_idx_list:
+                 joints = deepcopy(joint_state[env_idx][arm_indices])
+@@ -192,7 +194,7 @@ class RobotManager:
+         results = {}
+         key = self.robot_key[self.robot_list.index(robot)]
+         gripper_indices = robot.gripper_joint_indices
+-        joint_state = key.data.joint_pos.clone()
++        joint_state = key.data.joint_pos.torch.clone()
+         for env_idx in range(self.num_envs):
+             if env_idx in env_idx_list:
+                 joints = deepcopy(joint_state[env_idx][gripper_indices])
+@@ -396,10 +398,14 @@ class RobotManager:
+                     )
+ 
+                 env_ids = torch.tensor(plan_lst, dtype=torch.int32, device=arm_velocity.device)
+-                arm.set_joint_position_target(arm_position, joint_ids=robot.arm_joint_indices, env_ids=env_ids)  # arm
+-                arm.set_joint_velocity_target(arm_velocity, joint_ids=robot.arm_joint_indices, env_ids=env_ids)  # arm
+-                arm.set_joint_position_target(
+-                    gripper_position,
++                arm.set_joint_position_target_index(
++                    target=arm_position, joint_ids=robot.arm_joint_indices, env_ids=env_ids
++                )  # arm
++                arm.set_joint_velocity_target_index(
++                    target=arm_velocity, joint_ids=robot.arm_joint_indices, env_ids=env_ids
++                )  # arm
++                arm.set_joint_position_target_index(
++                    target=gripper_position,
+                     joint_ids=robot.gripper_joint_indices,
+                     env_ids=env_ids,
+                 )  # gripper
+@@ -624,7 +630,7 @@ class RobotManager:
+             prim_path=f"{ENV_REGEX_NAMESPACE}/robot{idx}",
+             init_state=ArticulationCfg.InitialStateCfg(
+                 pos=base_pose[:3],
+-                rot=base_pose[-4:],
++                rot=(*base_pose[-3:], base_pose[-4]),
+                 joint_pos=scene_cfg.init_state.joint_pos,
+             ),
+         )
+diff --git a/env/scene_manager/objects/fluid.py b/env/scene_manager/objects/fluid.py
+index 4d2aa3c..df26ed1 100644
+--- a/env/scene_manager/objects/fluid.py
++++ b/env/scene_manager/objects/fluid.py
+@@ -4,7 +4,6 @@ import carb
+ from isaacsim.core.utils.prims import delete_prim, is_prim_path_valid
+ from isaacsim.core.utils.stage import add_reference_to_stage, get_current_stage
+ from isaacsim.core.utils.string import find_unique_string_name
+-from isaacsim.replicator.behavior.utils.scene_utils import create_mdl_material
+ import numpy as np
+ from omegaconf import DictConfig, ListConfig
+ import omni.kit.commands
+@@ -13,6 +12,8 @@ from pxr import Gf, PhysxSchema, Sdf, UsdGeom, Vt
+ from scipy.spatial import Delaunay
+ import torch
+ 
++from utils.usd_schema import create_mdl_material
++
+ 
+ class FluidObject:
+     """
+diff --git a/env/scene_manager/objects/ground.py b/env/scene_manager/objects/ground.py
+index 5a7d81b..1047ca9 100644
+--- a/env/scene_manager/objects/ground.py
++++ b/env/scene_manager/objects/ground.py
+@@ -14,7 +14,6 @@ from isaacsim.core.utils.prims import (
+ )
+ from isaacsim.core.utils.stage import get_current_stage
+ from isaacsim.core.utils.string import find_unique_string_name
+-from isaacsim.replicator.behavior.utils.scene_utils import create_mdl_material
+ import numpy as np
+ from omegaconf import DictConfig
+ import omni.kit.commands
+@@ -22,6 +21,7 @@ from pxr import Gf, Sdf, UsdGeom, UsdShade
+ 
+ from env.global_configs import *
+ from env.scene_manager.objects.physics_material import PhysicsMaterial
++from utils.usd_schema import create_mdl_material
+ 
+ 
+ def resolve_mdl_paths(mdl_path_or_folder: str) -> List[str]:
+diff --git a/env/scene_manager/objects/table.py b/env/scene_manager/objects/table.py
+index 8ba4c70..409a4f4 100644
+--- a/env/scene_manager/objects/table.py
++++ b/env/scene_manager/objects/table.py
+@@ -14,7 +14,6 @@ from isaacsim.core.utils.prims import (
+ )
+ import isaacsim.core.utils.stage as stage_utils
+ from isaacsim.core.utils.string import find_unique_string_name
+-from isaacsim.replicator.behavior.utils.scene_utils import create_mdl_material
+ import numpy as np
+ import omni.kit.commands
+ from omni.physx.scripts import physicsUtils
+@@ -22,6 +21,8 @@ import omni.usd
+ from pxr import Gf, Usd, UsdGeom, UsdShade
+ import torch
+ 
++from utils.usd_schema import create_mdl_material
++
+ 
+ def resolve_path(path: str) -> str | None:
+     """Resolve path to absolute path, handling various path formats."""
+diff --git a/src/eval_client/main.py b/src/eval_client/main.py
+index d0c2c90..66b55e6 100644
+--- a/src/eval_client/main.py
++++ b/src/eval_client/main.py
+@@ -3,6 +3,7 @@ from datetime import datetime
+ import importlib
+ import json
+ import os
++from pathlib import Path
+ import sys
+ 
+ from isaaclab.app import AppLauncher
+@@ -61,6 +62,8 @@ parser.add_argument(
+ parser.add_argument("--seed", type=int, required=True, help="policy seed for eval")
+ 
+ AppLauncher.add_app_launcher_args(parser)
++parser.add_argument("--headless", action="store_true", help="Run Kit without a window.")
++parser.add_argument("--enable_cameras", action="store_true", help="Enable RTX camera capture.")
+ args_cli = parser.parse_args()
+ 
+ # Safe to import before AppLauncher: env is a namespace package (no __init__)
+@@ -126,9 +129,28 @@ from env.camera_manager.capture.render_sync import add_zero_delay_kit_args
+ add_zero_delay_kit_args(args_cli)
+ 
+ # launch omniverse app
++args_cli.require_kit = True
++args_cli.enable_cameras = True
++if not args_cli.visualizer:
++    args_cli.visualizer = ["kit"]
+ app_launcher = AppLauncher(args_cli)
+ simulation_app = app_launcher.app
+ 
++import isaacsim
++import omni.kit.app
++
++extension_manager = omni.kit.app.get_app().get_extension_manager()
++for package_path in isaacsim.__path__:
++    extension_manager.add_path(str(Path(package_path) / "extsDeprecated"))
++
++for extension in (
++    "isaacsim.core.api",
++    "isaacsim.core.prims",
++    "isaacsim.sensors.camera",
++    "isaacsim.replicator.behavior",
++):
++    extension_manager.set_extension_enabled_immediate(extension, True)
++
+ from omegaconf import OmegaConf
+ 
+ from env.global_configs import *
+diff --git a/utils/usd_schema.py b/utils/usd_schema.py
+index 8c2c991..3315d79 100644
+--- a/utils/usd_schema.py
++++ b/utils/usd_schema.py
+@@ -3,6 +3,9 @@
+ from typing import Any
+ 
+ import carb
++import omni.kit.commands
++import omni.usd
++from pxr import Sdf, UsdShade
+ 
+ 
+ def to_camel_case(snake_str: str) -> str:
+@@ -42,3 +45,18 @@ def safe_set_attribute_on_schema(schema_api, attr_name: str, value: Any):
+             create_attr_method().Set(value)
+         else:
+             carb.log_warn(f"Attribute '{attr_name}' (as '{camel_case_name}') does not exist on schema API.")
++
++
++def create_mdl_material(mtl_url, mtl_name, mtl_path):
++    """Create an MDL material with the texture inputs used by scene randomization."""
++    omni.kit.commands.execute("CreateMdlMaterialPrim", mtl_url=mtl_url, mtl_name=mtl_name, mtl_path=mtl_path)
++    material = omni.usd.get_context().get_stage().GetPrimAtPath(mtl_path)
++    shader = UsdShade.Shader(omni.usd.get_shader_from_material(material, get_prim=True))
++    for name, value_type in (
++        ("diffuse_texture", Sdf.ValueTypeNames.Asset),
++        ("project_uvw", Sdf.ValueTypeNames.Bool),
++        ("texture_scale", Sdf.ValueTypeNames.Float2),
++        ("texture_rotate", Sdf.ValueTypeNames.Float),
++    ):
++        shader.CreateInput(name, value_type)
++    return UsdShade.Material(material)
+-- 
+2.34.1
+

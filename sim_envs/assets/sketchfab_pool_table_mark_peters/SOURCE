@@ -1,0 +1,4 @@
+Source: Sketchfab pool table by Mark Peters ("Pool Table @Mark Peters on Sketchfab"), file pool_table2.glb
+sha256 of the .glb: bc9ec55e65e37b9910b48c93bae68762e7b01b7c83582f09d39a3bcbc6e3a252
+Kept: the table's wood faces (rails, moldings, apron) and its base-colour atlas (downscaled to 2048 px), remapped to this table's dimensions; dropped: cloth, cushions, pockets, legs, 16 balls, rack, 2 cues, chalk.
+Creator profile: https://sketchfab.com/mark-peters

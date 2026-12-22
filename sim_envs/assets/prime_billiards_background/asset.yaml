@@ -1,0 +1,5 @@
+id: prime_billiards_background
+model:
+  format: mjcf
+  files:
+    model: background.xml

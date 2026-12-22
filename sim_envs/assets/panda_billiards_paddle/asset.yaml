@@ -1,0 +1,12 @@
+id: panda_billiards_paddle
+model:
+  format: mjcf
+  files:
+    model: model.xml
+robot:
+  root_body: link0
+  end_effector_frame: tcp
+  arm_joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+  gripper_contact_bodies: [left_finger, right_finger]
+  controller:
+    entrypoint: sim_envs.core.controller:PandaJointPositionController

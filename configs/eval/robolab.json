@@ -1,0 +1,111 @@
+{
+  "agent": {
+    "task": "robolab",
+    "seed": 0,
+    "robot": "droid",
+    "embodiment": "robolab_droid",
+    "environment": "default",
+    "observation_cameras": [
+      "agentview",
+      "wrist"
+    ],
+    "image_size": [
+      360,
+      640
+    ],
+    "model_image_size": [
+      360,
+      640
+    ],
+    "environment_briefing": {
+      "coordinate_frame": "Robot-base coordinates, right-handed and in metres, with origin at the base of the arm. +z is upward, +x points forward from the arm base toward the table in front of the robot, and +y points to the robot's left."
+    },
+    "image_history_limit": 3,
+    "history_window_tokens": 224000,
+    "control_economy": {
+      "settle_stall_steps": 3,
+      "settle_stall_m": 0.0005,
+      "gripper_min_steps": 5,
+      "gripper_stall_steps": 3,
+      "gripper_stall_m": 0.0005,
+      "path_min_steps": 8,
+      "path_speed_fraction": 0.6
+    },
+    "close_gripper_hold_tip_lead_m": 0.003,
+    "code": {
+      "python_timeout_seconds": 60,
+      "stdout_limit_chars": 8000,
+      "depth": true,
+      "reachability_api": true,
+      "move_tcp_speed": false
+    },
+    "vllm": {
+      "max_model_len": 262144,
+      "dtype": "bfloat16",
+      "enable_auto_tool_choice": true,
+      "tool_call_parser": "qwen3_xml",
+      "reasoning_parser": "qwen3",
+      "trust_remote_code": true
+    },
+    "physics_steps_per_action": 20,
+    "max_control_steps": 40000,
+    "max_tool_control_steps": 300,
+    "max_turns": 60,
+    "max_total_tokens": 30000000,
+    "max_wall_time_seconds": 43200,
+    "model": {
+      "name": "prime",
+      "base_url": "http://127.0.0.1:18000/v1",
+      "temperature": 0.2,
+      "max_tokens": 8192,
+      "timeout_seconds": 1800,
+      "extra_body": {
+        "chat_template_kwargs": {
+          "enable_thinking": true,
+          "preserve_thinking": true,
+          "reasoning_effort": "low"
+        }
+      },
+      "thinking_token_budget": 4096
+    },
+    "plugins": {}
+  },
+  "benchmark": {
+    "backend": "robolab",
+    "depth_noise": {
+      "baseline_m": 0.095,
+      "disparity_step_px": 0.03125,
+      "filter_size": 3,
+      "inlier_threshold_range": [
+        0.01,
+        0.05
+      ],
+      "match_prob_range": [
+        0.4,
+        0.6
+      ],
+      "min_depth_m": 0.34,
+      "max_depth_m": 10.0,
+      "working_downsample": 4
+    },
+    "sensor_briefing": "The depth cameras are Intel RealSense D455 stereo depth cameras: the depth images, and the point clouds built from them, are noisy real-sensor measurements, not ground truth.",
+    "depth_edge_filter": {
+      "window_px": 3,
+      "relative_jump": 0.02
+    },
+    "instruction_type": [
+      "default"
+    ],
+    "num_runs": 10,
+    "task_notes": [
+      "Decide how to grasp an object from its geometry; do not assume that the object's centre is the place to grasp it."
+    ],
+    "robot_mask_dilation_px": 2
+  },
+  "episodes": {
+    "file": "../episodes/robolab.txt"
+  },
+  "resources": {
+    "gpu_util": 0.76
+  }
+}

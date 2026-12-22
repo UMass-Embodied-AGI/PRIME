@@ -1,0 +1,5 @@
+id: prime_billiard_ball_white
+model:
+  format: mjcf
+  files:
+    model: model.xml

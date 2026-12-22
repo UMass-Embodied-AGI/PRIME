@@ -1,0 +1,7 @@
+# vLLM and PyTorch are installed separately.
+-r requirements-python-analysis.txt
+numpy
+mujoco==3.14.0
+scipy
+PyYAML
+Pillow

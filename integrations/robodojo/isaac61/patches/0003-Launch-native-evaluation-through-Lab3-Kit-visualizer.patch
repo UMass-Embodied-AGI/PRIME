@@ -1,0 +1,46 @@
+From 4641985184913f90c89c0173cff7551897e1e120 Mon Sep 17 00:00:00 2001
+From: openhands <openhands@all-hands.dev>
+Date: Sat, 3 Oct 2026 22:09:14 +0000
+Subject: [PATCH 3/3] Launch native evaluation through Lab3 Kit visualizer
+
+Let Lab3 select its compatible extensions instead of requesting the removed isaacsim.sensors.camera extension at startup.
+
+Co-authored-by: openhands <openhands@all-hands.dev>
+---
+ scripts/eval_policy.sh | 13 +------------
+ 1 file changed, 1 insertion(+), 12 deletions(-)
+
+diff --git a/scripts/eval_policy.sh b/scripts/eval_policy.sh
+index b86c88e..9f2ae63 100755
+--- a/scripts/eval_policy.sh
++++ b/scripts/eval_policy.sh
+@@ -120,16 +120,6 @@ echo "[INFO] num_envs        = ${num_envs}"
+ 
+ extra_args=()
+ 
+-KIT_ENABLE_EXTS=(
+-  "isaacsim.replicator.behavior"
+-  "isaacsim.sensors.camera"
+-)
+-
+-KIT_ARGS=""
+-for ext in "${KIT_ENABLE_EXTS[@]}"; do
+-  KIT_ARGS+=" --enable ${ext}"
+-done
+-
+ # Generated once per eval invocation. Carries the same identity through
+ # os.execv inside main.py and bash-level retries below. Append $$ to
+ # defuse same-second collisions when the same task/config is launched
+@@ -147,8 +137,7 @@ while : ; do
+     --task_name "$task_name" \
+     --env_cfg_type "$env_cfg_type" \
+     --num_envs "$num_envs" \
+-    --enable_cameras \
+-    --kit_args "$KIT_ARGS" \
++    --visualizer kit \
+     --device_id "$device_id" \
+     --policy_name "$policy_name" \
+     --port "$port" \
+-- 
+2.34.1
+

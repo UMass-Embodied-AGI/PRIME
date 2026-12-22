@@ -1,0 +1,4 @@
+# cuRobo planner service; needs a CUDA PyTorch.
+-r requirements-python-analysis.txt
+nvidia-curobo[cu12] @ git+https://github.com/NVlabs/curobo.git@78fd485fa82d9b9a063fb4985e371814587e666a
+warp-lang @ https://github.com/NVIDIA/warp/releases/download/v1.18.0/warp_lang-1.18.0+cu12-py3-none-manylinux_2_28_x86_64.whl
